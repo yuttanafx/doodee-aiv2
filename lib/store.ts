@@ -1,5 +1,5 @@
 import { Redis } from '@upstash/redis';
-import { randomUUID } from 'crypto';
+import { randomUUID } from 'crypto'; 
 import type { Cmd, Mkt, Settings } from './types';
 import { riskCheck } from './risk';
 import { DEFAULT_MAP } from './strategies';
