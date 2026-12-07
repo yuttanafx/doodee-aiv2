@@ -50,7 +50,12 @@ export async function POST(req: Request) {
 
   const snap: ScanSnap = { ts: now, tf: body.tf, ver: body.ver, bal: body.bal, eq: body.eq, cfg: body.cfg, items, ai };
   await saveScan(acct, snap);
-  return new Response(['ok=1', `n=${items.length}`, `ai=${ai && !ai.error ? Object.keys(ai.res).length : 0}`].join('\n'), { headers: { 'content-type': 'text/plain' } });
+  // AI filter feed for the EA (v2.21 "AIF_" inputs): per pair `ai.<KEY>=<regime>|<confidence 0-1>` plus the age of that AI result in seconds.
+  // Pairs the AI could not judge (confidence 0 = its own error marker) are left out, so the EA treats them as "no AI view".
+  const aiFeed = ai && !ai.error
+    ? ['aiage=' + Math.max(0, Math.round((now - ai.ts) / 1000)), ...Object.entries(ai.res).filter(([, v]) => v.confidence > 0).map(([k, v]) => `ai.${k}=${v.regime}|${v.confidence.toFixed(2)}`)]
+    : [];
+  return new Response(['ok=1', `n=${items.length}`, `ai=${ai && !ai.error ? Object.keys(ai.res).length : 0}`, ...aiFeed].join('\n'), { headers: { 'content-type': 'text/plain' } });
 }
 
 // Dashboard / admin: the latest snapshot of the account being viewed (login with the same x-admin-key as the other dashboard calls).

@@ -26,11 +26,11 @@ const MAX_POS = 24, MAX_CLOSED = 6;
 
 export function posSummary(snaps: PosSnap[]): string {
   const n = snaps.reduce((s, x) => s + x.pos.length, 0);
-  if (!snaps.length) return '📦 ออเดอร์เปิดของ EA: ยังไม่มีข้อมูลจาก EA\n';
+  if (!snaps.length) return '📦 ออเดอร์เปิด: ยังไม่มีข้อมูลจาก EA\n';
   const fl = snaps.reduce((s, x) => s + x.pos.reduce((q, p) => q + p[5], 0), 0);
   const tk = Math.max(0, ...snaps.map((s) => s.tk ?? 0));
   const today = tk ? snaps.reduce((s, x) => s + (x.days ?? []).filter((d) => d[0] === tk).reduce((q, d) => q + d[3], 0), 0) : null;
-  return `📦 ออเดอร์เปิดของ EA <b>${n}</b> ไม้ · ลอย <b>${sg(fl)}$</b>${today !== null ? ` · ปิดวันนี้ <b>${sg(today)}$</b>` : ''}\n`;
+  return `📦 ออเดอร์เปิด <b>${n}</b> ไม้ · ลอย <b>${sg(fl)}$</b>${today !== null ? ` · ปิดวันนี้ <b>${sg(today)}$</b>` : ''}\n`;
 }
 
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -89,7 +89,7 @@ export function periodText(led: Led, mode: string, snaps: PosSnap[]): string {
   return out + `\n<i>${last ? `ข้อมูลจาก EA ${ago(last.ts)} · ` : ''}นับเฉพาะไม้ที่ปิดแล้ว ไม่รวมกำไรลอย</i>`;
 }
 
-// Every position the EA holds (whatever opened it) + the latest closed trades.
+// Every position the EA reports (EA, dashboard, web, and manual trades when AI_ReportManual is on) + the latest closed trades.
 export function posText(snaps: PosSnap[]): string {
   if (!snaps.length) return '📦 <b>ออเดอร์ของ EA</b>\nยังไม่มีข้อมูลจาก EA (ตรวจว่า EA เปิดอยู่ และเปิด AI_ReportPos ไว้)';
   let out = '📦 <b>ออเดอร์ที่เปิดอยู่</b>\n', shown = 0, total = 0;
@@ -104,7 +104,7 @@ export function posText(snaps: PosSnap[]): string {
       total++;
       if (shown >= MAX_POS) continue;
       shown++;
-      out += `${p[1] === 0 ? '🟢 BUY' : '🔴 SELL'} ${p[2]} @${p[3]} → ${p[4]} · <b>${sg(p[5])}$</b> · #${p[0]}${p[7].startsWith('Hub:') ? ' · เว็บ' : ''}\n`;
+      out += `${p[1] === 0 ? '🟢 BUY' : '🔴 SELL'} ${p[2]} @${p[3]} → ${p[4]} · <b>${sg(p[5])}$</b> · #${p[0]}${p[7].startsWith('Hub:') ? ' · เว็บ' : p[7].startsWith('Man:') ? ' · ✋ มือ' : p[7].startsWith('Oth:') ? ' · EA อื่น' : ''}\n`;
     }
   }
   if (total > shown) out += `\n…และอีก ${total - shown} ไม้\n`;

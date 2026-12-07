@@ -1,32 +1,53 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLang } from '@/lib/i18n';
 
-// PDPA notice: shown once, the answer is remembered on this device only (localStorage 'pdpa').
-// The site stores only what it needs to work (login password in this browser, theme, language, remembered video link).
-// NOTE: this is a plain notice, not legal advice. Have the wording reviewed before relying on it.
+// PDPA consent popup (พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562). The choice is stored in this browser only (localStorage 'pdpa').
+// Bump PDPA_VERSION whenever the privacy policy changes materially: everyone is asked again.
+// Footer's "ตั้งค่าความเป็นส่วนตัว" button fires the 'pdpa-open' event to reopen it, so consent can be changed or withdrawn at any time.
+export const PDPA_VERSION = '2026-11';
+type Saved = { v: string; choice: 'accept' | 'necessary'; at: number };
+
 export default function PdpaConsent() {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
-    try { if (!localStorage.getItem('pdpa')) setOpen(true); } catch {}
-    const f = () => setOpen(true);
-    window.addEventListener('pdpa-open', f);
-    return () => window.removeEventListener('pdpa-open', f);
+    try {
+      const s: Saved | null = JSON.parse(localStorage.getItem('pdpa') || 'null');
+      if (!s || s.v !== PDPA_VERSION) setOpen(true);
+    } catch { setOpen(true); }
+    const reopen = () => setOpen(true);
+    window.addEventListener('pdpa-open', reopen);
+    return () => window.removeEventListener('pdpa-open', reopen);
   }, []);
-  const answer = (v: 'yes' | 'no') => { try { localStorage.setItem('pdpa', v); } catch {} setOpen(false); };
+
+  useEffect(() => { if (open) btn.current?.focus(); }, [open]);
+
+  const save = (choice: Saved['choice']) => {
+    try { localStorage.setItem('pdpa', JSON.stringify({ v: PDPA_VERSION, choice, at: Date.now() } satisfies Saved)); } catch {}
+    setOpen(false);
+  };
   if (!open) return null;
+
   return (
-    <div className="pdpa-back" role="dialog" aria-modal="true" aria-labelledby="pdpa-h">
-      <div className="pdpa card" style={{ display: 'grid', gap: 12 }}>
-        <h2 id="pdpa-h" className="pdpa-h">{t('ความเป็นส่วนตัวของคุณ', 'Your privacy')}</h2>
-        <div className="pdpa-body">
-          <p>{t('เว็บนี้เก็บข้อมูลที่จำเป็นต่อการใช้งานไว้ในเบราว์เซอร์ของคุณ เช่น รหัสผ่านที่ใช้เข้าสู่ระบบ ธีม ภาษา และลิงก์วิดีโอที่จำไว้ ข้อมูลบัญชีและการตั้งค่าเทรดเก็บบนเซิร์ฟเวอร์ของผู้ให้บริการเพื่อให้ระบบทำงาน', 'This site keeps the data it needs to work in your browser: your login password, theme, language and the video link you saved. Account and trading settings are stored on the provider\u2019s server so the system can run.')}</p>
-          <p>{t('API key ของ AI ถูกเข้ารหัสก่อนเก็บ และใช้เรียก AI ตามที่คุณสั่งเท่านั้น', 'Your AI API keys are encrypted before storage and used only to call the AI when you ask.')}</p>
+    <div className="pdpa-back" role="presentation">
+      <div className="pdpa card" role="dialog" aria-modal="true" aria-labelledby="pdpa-h" aria-describedby="pdpa-d">
+        <h2 id="pdpa-h" className="pdpa-h">{t('ความเป็นส่วนตัวและข้อมูลส่วนบุคคล (PDPA)', 'Privacy & personal data (PDPA)')}</h2>
+        <div id="pdpa-d" className="pdpa-body">
+          <p>{t(
+            'Terravolteco เก็บและใช้ข้อมูลส่วนบุคคลของท่าน เช่น ชื่อ เลขบัญชี MT5 ข้อมูลการใช้งานและข้อมูลการเทรดที่ EA ส่งมา เพื่อให้บริการ ยืนยันตัวตน คิดค่าบริการ และรักษาความปลอดภัยของระบบ ตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562',
+            'Terravolteco collects and uses your personal data, such as your name, MT5 account number, usage data and trading data sent by the EA, to provide the service, verify identity, bill, and keep the system secure, in line with Thailand’s Personal Data Protection Act B.E. 2562 (2019).',
+          )}</p>
+          <p>{t(
+            'ท่านมีสิทธิขอเข้าถึง แก้ไข ลบ คัดค้าน หรือถอนความยินยอมได้ทุกเมื่อ อ่านรายละเอียดได้ที่ ',
+            'You may request access, correction, deletion, objection or withdraw consent at any time. Details are in our ',
+          )}<a href="/privacy" target="_blank" rel="noopener noreferrer">{t('นโยบายความเป็นส่วนตัว', 'Privacy Policy')}</a>.</p>
         </div>
         <div className="pdpa-act">
-          <button className="btn main" onClick={() => answer('yes')}>{t('รับทราบและยอมรับ', 'Accept')}</button>
-          <button className="btn" onClick={() => answer('no')}>{t('ปิด', 'Close')}</button>
+          <button ref={btn} className="btn main" onClick={() => save('accept')}>{t('ยอมรับ', 'Accept')}</button>
+          <button className="btn" onClick={() => save('necessary')}>{t('ใช้เฉพาะที่จำเป็น', 'Necessary only')}</button>
         </div>
       </div>
     </div>
