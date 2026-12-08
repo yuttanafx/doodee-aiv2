@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import NewsCard from '@/components/NewsCard';
 import ChartCard from '@/components/ChartCard';
 import Landing from '@/components/Landing';
+import PromoPopup from '@/components/PromoPopup';
 import MarketDesk from '@/components/MarketDesk';
 import { AdminBilling, MemberBilling, RegisterCard } from '@/components/Billing';
 import { LangBtn, tp, tx, useLang } from '@/lib/i18n';
@@ -158,7 +159,7 @@ export default function Page() {
     setTheme(nt); root.dataset.theme = nt;
     try { localStorage.setItem('theme', nt); } catch {}
   };
-  const logout = () => { closeOrb(); sessionStorage.removeItem('hubkey'); setKey(''); setData(null); firstLoad.current = true; setUsers([]); setIssued(null); lastSeen.current = null; };
+  const logout = () => { closeOrb(); sessionStorage.removeItem('hubkey'); try { sessionStorage.removeItem('promo-seen'); } catch {} setKey(''); setData(null); firstLoad.current = true; setUsers([]); setIssued(null); lastSeen.current = null; };
   const loginWith = async (password: string) => {
     setLoginErr('');
     const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password }) });
@@ -405,6 +406,7 @@ export default function Page() {
 
   return (
     <div className="app">
+      <PromoPopup />
       {navOpen && <div className="sb-scrim" onClick={() => setNavOpen(false)} />}
       <aside className={'sb' + (navOpen ? ' open' : '')} aria-label={t('เมนูหลัก', 'Main menu')}>
         <div className="sb-brand"><span className="sb-logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 20v-6M12 20V6M18 20v-10" /></svg></span>MT5 Signal Hub</div>
