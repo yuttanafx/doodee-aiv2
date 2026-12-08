@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { LangBtn, useLang } from '@/lib/i18n';
 import MarketDesk from '@/components/MarketDesk';
+import Modal from '@/components/Modal';
 import { PHASE_AT, SCENE_MS, drawScene, phaseOf, readColors, type Colors } from '@/lib/heroScene';
 
 // Landing page shown before login (Pichai Fintech). The login card (and "forgot password") is passed in as children so the sign-in logic stays in page.tsx.
@@ -188,7 +189,7 @@ function Console() {
   );
 }
 
-type NavItem = { k: string; label: string; icon: string; href?: string; ext?: boolean; items?: [string, string][] };
+type NavItem = { k: string; label: string; icon: string; href?: string; ext?: boolean; act?: 'login'; items?: [string, string][] };
 
 export default function Landing({ themeBtn, children, onLogin, loginErr }: { themeBtn: ReactNode; children: ReactNode; onLogin?: (pw: string) => Promise<void> | void; loginErr?: string }) {
   const { t } = useLang();
@@ -209,6 +210,9 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
   const [open, setOpen] = useState('');
   const [burger, setBurger] = useState(false);
   const [spy, setSpy] = useState('home');
+  const [loginOpen, setLoginOpen] = useState(false);   // login / sign-up dialog: opened only by the top-bar buttons
+  const openLogin = () => { setOpen(''); setBurger(false); setLoginOpen(true); };
+  useEffect(() => { if (location.hash === '#login') setLoginOpen(true); }, []);   // old links to /#login still work
   const navRef = useRef<HTMLElement>(null);
   const close = () => { setOpen(''); setBurger(false); };
   useEffect(() => {
@@ -219,7 +223,7 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
   }, []);
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return;
-    const map: Record<string, string> = { top: 'home', platform: 'platform', signals: 'signals', telegram: 'signals', 'demo-sec': 'signals', login: 'member', desk: 'news', how: 'platform', 'safe-sec': 'platform', 'get-started': 'ea', contact: '' };
+    const map: Record<string, string> = { top: 'home', platform: 'platform', signals: 'signals', telegram: 'signals', 'demo-sec': 'signals', desk: 'news', how: 'platform', 'safe-sec': 'platform', 'get-started': 'ea', contact: '' };
     const els = Object.keys(map).map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setSpy(map[e.target.id] ?? ''); }), { rootMargin: '-35% 0px -60% 0px' });
     els.forEach((e) => io.observe(e));
@@ -233,7 +237,7 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
     { k: 'ea', label: 'MT5 EA', icon: P.chip, items: [[t("ดาวน์โหลด EA", "Download EA"), EA_URL], [t("วิธีติดตั้ง", "Install guide"), '#get-started']] },
     { k: 'telegram', label: 'Telegram', icon: PLANE, href: TG_URL, ext: true },
     { k: 'news', label: t("ข่าวตลาด", "Market News"), icon: P.news, href: '#desk' },
-    { k: 'member', label: t("สมาชิก", "Member"), icon: P.user, href: '#login' },
+    { k: 'member', label: t("สมาชิก", "Member"), icon: P.user, act: 'login' },
   ];
 
   const steps = [
@@ -265,6 +269,8 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
                 </button>
                 <div className="fx-dd-menu">{n.items.map(([l, h]) => <a key={l} href={h} onClick={close} {...(h.startsWith('#') ? {} : { rel: 'noopener' })}>{l}</a>)}</div>
               </div>
+            ) : n.act ? (
+              <button key={n.k} type="button" className={'fx-link' + (loginOpen ? ' on' : '')} aria-haspopup="dialog" onClick={openLogin}><Icon d={n.icon} size={18} />{n.label}</button>
             ) : (
               <a key={n.k} className={'fx-link' + (n.k === 'telegram' ? ' tg' : '') + (spy === n.k ? ' on' : '')} href={n.href} onClick={close} {...(n.ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                 <Icon d={n.icon} size={18} fill={n.k === 'telegram'} />{n.label}
@@ -274,7 +280,7 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
           <div className="fx-tools">
             <LangBtn />{themeBtn}
             <a className="btn lp-line-btn fx-line" href={LINE_URL} target="_blank" rel="noopener noreferrer">{t("ติดต่อเรา", "Contact us")}</a>
-            <a className="fx-login" href="#login" onClick={close}><Icon d={P.user} size={17} />{t("เข้าสู่ระบบ / สมัคร", "Login / Sign Up")}</a>
+            <button type="button" className="fx-login" aria-haspopup="dialog" onClick={openLogin}><Icon d={P.user} size={17} /><span>{t("เข้าสู่ระบบ / สมัคร", "Login / Sign Up")}</span></button>
             <button type="button" className="fx-burger" aria-label={burger ? t("ปิดเมนู", "Close menu") : t("เปิดเมนู", "Open menu")} aria-expanded={burger} onClick={() => setBurger((v) => !v)}><Icon d={burger ? P.close : P.menu} size={22} /></button>
           </div>
         </div>
@@ -346,7 +352,7 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
 
         <section className="fx-desk" id="signals" aria-label={t("สัญญาณ ปฏิทินเศรษฐกิจ และเทเลแกรม", "Signals, economic calendar and Telegram")}>
           <div className="fx-panel rv">
-            <div className="fx-ph"><h2>{t("สัญญาณล่าสุด", "Latest Signals")}</h2><span className="fx-sample">{t("ตัวอย่าง", "Sample")}</span><a href="#login">{t("ดูทั้งหมด", "View All")} <Icon d={P.arrow} size={14} /></a></div>
+            <div className="fx-ph"><h2>{t("สัญญาณล่าสุด", "Latest Signals")}</h2><span className="fx-sample">{t("ตัวอย่าง", "Sample")}</span><a href="#demo-sec">{t("ดูทั้งหมด", "View All")} <Icon d={P.arrow} size={14} /></a></div>
             <div className="tblwrap"><table className="fx-tbl">
               <thead><tr><th>{t("สัญญาณ", "Signal")}</th><th>{t("สัญลักษณ์", "Symbol")}</th><th>{t("ทิศทาง", "Direction")}</th><th>{t("ราคา", "Price")}</th><th>{t("เวลา", "Time")}</th></tr></thead>
               <tbody>{SIGNALS.map((x) => (
@@ -374,11 +380,6 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
             </div>
           </div>
           <p className="mute fx-note">{t("ราคา สัญญาณ และข้อความในแผงนี้เป็นตัวอย่างจำลอง ไม่ใช่ข้อมูลตลาดจริง", "Prices, signals and messages in these panels are simulated examples, not real market data.")}</p>
-        </section>
-
-        <section className="fx-sec fx-member" id="login" aria-label={t("สมาชิก", "Member")}>
-          <h2 className="fx-h2 rv">{t("สมาชิก: เข้าสู่ระบบ / สมัครใช้งาน", "Member: log in / sign up")}</h2>
-          <div className="fx-login-cards">{children}</div>
         </section>
 
         <section className="fx-sec" id="desk" aria-labelledby="desk-h">
@@ -448,7 +449,7 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
             <a className="fx-brand" href="#top" aria-label="Pichai Fintech · MT5 Signal Hub"><Logo size={34} /><span><b>Pichai Fintech</b><small>MT5 Signal Hub</small></span></a>
             <nav className="fx-foot-nav" aria-label={t("ลิงก์ท้ายหน้า", "Footer")}>
               <a href="#top">{t("หน้าแรก", "Home")}</a><a href="#platform">{t("แพลตฟอร์ม", "Platform")}</a><a href="#signals">{t("สัญญาณ AI", "AI Signals")}</a><a href="#get-started">MT5 EA</a>
-              <a href={TG_URL} target="_blank" rel="noopener noreferrer">Telegram</a><a href="#desk">{t("ข่าวตลาด", "Market News")}</a><a href="#login">{t("สมาชิก", "Member")}</a><a href="#contact">{t("ติดต่อ", "Contact")}</a>
+              <a href={TG_URL} target="_blank" rel="noopener noreferrer">Telegram</a><a href="#desk">{t("ข่าวตลาด", "Market News")}</a><a href="#contact">{t("ติดต่อ", "Contact")}</a>
             </nav>
             <div className="fx-soc">
               {YT_URL && <a className="yt" href={YT_URL} target="_blank" rel="noopener noreferrer" aria-label="YouTube"><Icon d={P.yt} size={20} fill /></a>}
@@ -460,6 +461,11 @@ export default function Landing({ themeBtn, children, onLogin, loginErr }: { the
           <p className="fx-risk">{t("การเทรดมีความเสี่ยง ผลในอดีตและภาพตัวอย่างไม่รับประกันผลในอนาคต ควรทดสอบกับบัญชีทดลองก่อนใช้เงินจริง", "Trading involves risk. Past results and demo visuals do not guarantee future results. Test on a demo account before using real money.")}</p>
         </div>
       </footer>
+
+      <Modal open={loginOpen} onClose={() => setLoginOpen(false)} label={t("สมาชิก: เข้าสู่ระบบ / สมัครใช้งาน", "Member: log in / sign up")} className="mdl-form">
+        <h2 className="fx-h2">{t("สมาชิก: เข้าสู่ระบบ / สมัครใช้งาน", "Member: log in / sign up")}</h2>
+        <div className="fx-login-cards">{children}</div>
+      </Modal>
     </div>
   );
 }
