@@ -159,7 +159,7 @@ export default function Page() {
     setTheme(nt); root.dataset.theme = nt;
     try { localStorage.setItem('theme', nt); } catch {}
   };
-  const logout = () => { closeOrb(); sessionStorage.removeItem('hubkey'); try { sessionStorage.removeItem('promo-seen'); } catch {} setKey(''); setData(null); firstLoad.current = true; setUsers([]); setIssued(null); lastSeen.current = null; };
+  const logout = () => { closeOrb(); sessionStorage.removeItem('hubkey'); try { sessionStorage.removeItem('promoSeen'); } catch {} setKey(''); setData(null); firstLoad.current = true; setUsers([]); setIssued(null); lastSeen.current = null; };
   const loginWith = async (password: string) => {
     setLoginErr('');
     const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password }) });
@@ -347,7 +347,7 @@ export default function Page() {
 
   if (!key) {
     return (
-      <Landing themeBtn={<ThemeBtn />} onLogin={loginWith} loginErr={loginErr}>
+      <Landing themeBtn={<ThemeBtn />} onLogin={loginWith} loginErr={loginErr} register={<RegisterCard onLogin={loginWith} />}>
         <div className="card">
           <h2>{t("เข้าสู่ระบบ","Log in")}</h2>
           <label className="sub" htmlFor="k">{t("รหัสผ่าน (ผู้ดูแลหรือผู้ใช้ที่ได้รับรหัสจากผู้ดูแล)","Password (admin, or a user given a password by the admin)")}</label>
@@ -375,7 +375,6 @@ export default function Page() {
             </div>
           ))}
         </div>
-        <RegisterCard onLogin={loginWith} />
       </Landing>
     );
   }
