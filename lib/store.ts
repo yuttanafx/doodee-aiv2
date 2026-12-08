@@ -1,6 +1,6 @@
 import { Redis } from '@upstash/redis';
 import { randomUUID } from 'crypto';
-import type { Cmd, Mkt, Settings, User } from './types';
+import type { Cmd, Mkt, Settings } from './types';
 import { riskCheck } from './risk';
 import { DEFAULT_MAP } from './strategies';
 import { DEFAULT_GRID_MAP, DEFAULT_PROFILES } from './profiles';
@@ -104,5 +104,6 @@ export async function getKeys(): Promise<Keys> {
   return { anthropic: saved.anthropic || ENV_KEY.anthropic, openai: saved.openai || ENV_KEY.openai, google: saved.google || ENV_KEY.google };
 }
 
+import type { User } from './types';
 export const getUsers = () => getJSON<User[]>('users', [], 10_000);
 export const saveUsers = (u: User[]) => setJSON('users', u);
